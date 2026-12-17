@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A short, interactive aviation knowledge quiz.">
+    <title>Flight Readiness Challenge</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --navy: #183247;
+            --blue: #176b78;
+            --sky: #e8f2f4;
+            --ink: #243746;
+            --muted: #526776;
+            --white: #ffffff;
+            --line: #cbd9de;
+            --success: #17613c;
+            --error: #8b332c;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(145deg, #dcebed, #f7f9fa 60%);
+            color: var(--ink);
+            font-family: "Segoe UI", Arial, sans-serif;
+            line-height: 1.55;
+        }
+
+        main {
+            width: min(100%, 720px);
+            padding: clamp(1.25rem, 5vw, 2.75rem);
+            border: 1px solid var(--line);
+            border-radius: 1rem;
+            background: var(--white);
+            box-shadow: 0 1rem 3rem rgb(24 50 71 / 12%);
+        }
+
+        .eyebrow {
+            margin: 0 0 0.4rem;
+            color: var(--blue);
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        h1, h2 { color: var(--navy); }
+        h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+        h2 { font-size: 1.4rem; }
+        .intro, .small-note { color: var(--muted); }
+
+        .progress-track {
+            height: 0.6rem;
+            margin: 1.25rem 0 0.5rem;
+            overflow: hidden;
+            border-radius: 1rem;
+            background: var(--sky);
+        }
+
+        .progress-bar {
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--blue);
+            transition: width 180ms ease;
+        }
+
+        .question-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        fieldset {
+            margin: 1.5rem 0 1rem;
+            padding: 0;
+            border: 0;
+        }
+
+        legend {
+            margin-bottom: 0.8rem;
+            color: var(--navy);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .answer {
+            display: block;
+            margin: 0.65rem 0;
+            padding: 0.85rem 1rem;
+            border: 1px solid var(--line);
+            border-radius: 0.65rem;
+            cursor: pointer;
+        }
+
+        .answer:hover, .answer:focus-within { border-color: var(--blue); background: #f3f9fa; }
+        .answer input { margin-right: 0.6rem; accent-color: var(--blue); }
+
+        button {
+            min-height: 2.8rem;
+            padding: 0.65rem 1.2rem;
+            border: 0;
+            border-radius: 0.5rem;
+            background: var(--blue);
+            color: var(--white);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover { background: var(--navy); }
+        button:focus-visible, a:focus-visible { outline: 3px solid #e5a93d; outline-offset: 3px; }
+        button:disabled { background: #637985; cursor: default; }
+        .feedback { min-height: 3rem; margin: 1rem 0; font-weight: 600; }
+        .feedback.correct { color: var(--success); }
+        .feedback.incorrect { color: var(--error); }
+        .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+        .secondary { background: var(--navy); }
+        .back-link { display: inline-block; margin-top: 1.5rem; color: var(--navy); }
+        .small-note { margin: 1.5rem 0 0; font-size: 0.85rem; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="eyebrow">Aviation mini-game</p>
+        <h1>Flight Readiness Challenge</h1>
+        <p class="intro">How would you approach a few common planning scenarios? Choose the best learning-focused answer for each question.</p>
+
+        <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+            <div class="progress-bar"></div>
+        </div>
+        <div class="question-meta">
+            <span id="question-count">Question 1 of 4</span>
+            <span id="score">Score: 0</span>
+        </div>
+
+        <form id="quiz-form">
+            <fieldset>
+                <legend id="question" tabindex="-1"></legend>
+                <div id="answers"></div>
+            </fieldset>
+            <p id="feedback" class="feedback" aria-live="polite"></p>
+            <div class="actions">
+                <button id="submit-button" type="submit">Check answer</button>
+                <button id="next-button" class="secondary" type="button" hidden>Next question</button>
+                <button id="restart-button" class="secondary" type="button" hidden>Play again</button>
+            </div>
+        </form>
+
+        <p class="small-note">For learning and entertainment only. This quiz is not a checklist, flight-planning tool, or substitute for an instructor, official weather briefing, aircraft documentation, or applicable regulations.</p>
+        <a class="back-link" href="learningtofly.html">About aviation</a>
+    </main>
+
+    <script>
+        const questions = [
+            {
+                prompt: "A forecast suggests thunderstorms along the route. What is the most responsible next step?",
+                answers: [
+                    "Review current official weather information with an instructor and reconsider the plan.",
+                    "Continue as planned because forecasts are never exact.",
+                    "Fly lower to get under the weather."
+                ],
+                correct: 0,
+                explanation: "Correct. Weather decisions should use current official information and instructor guidance; delaying or changing a plan is always an option."
+            },
+            {
+                prompt: "During a preflight inspection, you notice something you cannot identify. What should you do?",
+                answers: [
+                    "Ignore it if the aircraft flew yesterday.",
+                    "Ask a qualified instructor or maintenance professional before proceeding.",
+                    "Try a repair based on a quick online search."
+                ],
+                correct: 1,
+                explanation: "Correct. Unfamiliar aircraft concerns belong with a qualified instructor or maintenance professional."
+            },
+            {
+                prompt: "Which source should guide an actual flight-planning decision?",
+                answers: [
+                    "A general-purpose quiz or an old screenshot.",
+                    "A social media post from another pilot.",
+                    "Current official aviation resources and qualified instruction."
+                ],
+                correct: 2,
+                explanation: "Correct. Use current authoritative sources and qualified instruction for real decisions."
+            },
+            {
+                prompt: "Your conditions or comfort level change before departure. What is a sound mindset?",
+                answers: [
+                    "You must go because you already made a plan.",
+                    "Pause, reassess with your instructor, and be willing to postpone.",
+                    "Ask a passenger to decide instead."
+                ],
+                correct: 1,
+                explanation: "Correct. Reassessing and postponing are responsible choices; a plan can change when circumstances do."
+            }
+        ];
+
+        const form = document.getElementById("quiz-form");
+        const questionElement = document.getElementById("question");
+        const answersElement = document.getElementById("answers");
+        const feedbackElement = document.getElementById("feedback");
+        const submitButton = document.getElementById("submit-button");
+        const nextButton = document.getElementById("next-button");
+        const restartButton = document.getElementById("restart-button");
+        const progress = document.querySelector('[role="progressbar"]');
+        const progressBar = document.querySelector(".progress-bar");
+        let currentQuestion = 0;
+        let score = 0;
+
+        function renderQuestion() {
+            const item = questions[currentQuestion];
+            questionElement.textContent = item.prompt;
+            answersElement.replaceChildren();
+            item.answers.forEach((answer, index) => {
+                const label = document.createElement("label");
+                label.className = "answer";
+                const radio = document.createElement("input");
+                radio.type = "radio";
+                radio.name = "answer";
+                radio.value = String(index);
+                radio.required = true;
+                label.append(radio, document.createTextNode(answer));
+                answersElement.append(label);
+            });
+            document.getElementById("question-count").textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById("score").textContent = `Score: ${score}`;
+            progress.setAttribute("aria-valuenow", String(currentQuestion));
+            progressBar.style.width = `${(currentQuestion / questions.length) * 100}%`;
+            feedbackElement.textContent = "";
+            feedbackElement.className = "feedback";
+            submitButton.hidden = false;
+            submitButton.disabled = false;
+            nextButton.hidden = true;
+        }
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const selection = form.querySelector('input[name="answer"]:checked');
+            if (!selection) {
+                feedbackElement.textContent = "Choose an answer before continuing.";
+                feedbackElement.className = "feedback incorrect";
+                return;
+            }
+            const item = questions[currentQuestion];
+            const isCorrect = Number(selection.value) === item.correct;
+            if (isCorrect) score += 1;
+            feedbackElement.textContent = item.explanation;
+            feedbackElement.className = `feedback ${isCorrect ? "correct" : "incorrect"}`;
+            document.getElementById("score").textContent = `Score: ${score}`;
+            answersElement.querySelectorAll("input").forEach((input) => { input.disabled = true; });
+            submitButton.hidden = true;
+            if (currentQuestion < questions.length - 1) {
+                nextButton.hidden = false;
+                nextButton.focus();
+            } else {
+                progress.setAttribute("aria-valuenow", String(questions.length));
+                progressBar.style.width = "100%";
+                feedbackElement.textContent += ` Final score: ${score} out of ${questions.length}.`;
+                restartButton.hidden = false;
+                restartButton.focus();
+            }
+        });
+
+        nextButton.addEventListener("click", () => {
+            currentQuestion += 1;
+            renderQuestion();
+            questionElement.focus();
+        });
+
+        restartButton.addEventListener("click", () => {
+            currentQuestion = 0;
+            score = 0;
+            restartButton.hidden = true;
+            renderQuestion();
+            questionElement.focus();
+        });
+
+        renderQuestion();
+    </script>
+</body>
+</html>
